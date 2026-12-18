@@ -8,7 +8,7 @@ push to main
   -> GitHub Actions "CI": build job (lint, typecheck, test, build)
   -> deploy job, only if build is green and the push is to main
        ssh ubuntu@43.157.241.50 'bash -s' < deploy/deploy.sh
-         cd ~/arayhan.com
+         cd /srv/arayhan
          git fetch + checkout -f -B main origin/main
          pnpm install --frozen-lockfile
          pnpm build
@@ -50,23 +50,28 @@ comment `arayhan-vps`. The same key logs the owner in and deploys baiti and self
    (an AAAA to another host breaks Let's Encrypt and IPv6 visitors).
 4. Copy and run the script: `bash setup-server.sh`. It installs Node 24 and pnpm only if
    missing, plus pm2, Nginx and Certbot, adds 2GB swap on small machines, clones the repo to
-   `~/arayhan.com`, builds, starts `arayhan` under pm2 on `127.0.0.1:3200` (restarts on
+   `/srv/arayhan`, builds, starts `arayhan` under pm2 on `127.0.0.1:3200` (restarts on
    reboot) and enables the Nginx site. `BRANCH=dev bash setup-server.sh` builds another
    branch the first time.
+
+Server layout (since 2026-12-18): every site's production copy lives under `/srv/<app>`
+(`/srv/arayhan`, `/srv/baiti`, `/srv/selfwire`) and only deploys write there. Source checkouts for
+editing on the server live in `~/src/<repo>`; never edit `/srv/arayhan`, because each deploy runs
+`git checkout -f` and throws local changes away.
 
 The server is shared. baiti runs on `:3000` and selfwire on `:3100`, each with its own Nginx
 site, under the same pm2 and the same system Node (22) and pnpm. Never upgrade those or
 remove another site from this repo's scripts.
-5. Once DNS points here: `bash ~/arayhan.com/deploy/setup-server.sh --https` issues the
+5. Once DNS points here: `bash /srv/arayhan/deploy/setup-server.sh --https` issues the
    certificate for both names, redirects HTTP to HTTPS, and renews on its own.
 
 ## Day to day
 
 - Logs: `pm2 logs arayhan`. Status: `pm2 status`.
-- Deploy by hand: `bash ~/arayhan.com/deploy/deploy.sh` on the server, or re-run the
+- Deploy by hand: `bash /srv/arayhan/deploy/deploy.sh` on the server, or re-run the
   workflow in GitHub.
 - Roll back: revert the commit on `main` and push (preferred), or on the server
-  `git -C ~/arayhan.com checkout -f <sha> && pnpm -C ~/arayhan.com build && pm2 reload arayhan`
+  `git -C /srv/arayhan checkout -f <sha> && pnpm -C /srv/arayhan build && pm2 reload arayhan`
   (the next push to main undoes it).
 - Rotate the key: make a new key pair, add its public line to `authorized_keys` of `ubuntu` and
   `selfwire`, update the key secret of every repo that deploys here, then remove the old line.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One-time (and safe to re-run) setup of the production server, as the `ubuntu` user with
-# sudo: Node, pnpm, pm2, Nginx, the app in ~/arayhan.com on :3200, and HTTPS. See docs/DEPLOY.md.
+# sudo: Node, pnpm, pm2, Nginx, the app in /srv/arayhan on :3200, and HTTPS. See docs/DEPLOY.md.
 #
 #   bash setup-server.sh            # everything except HTTPS
 #   bash setup-server.sh --https    # also issue the certificate (DNS must point here first)
@@ -10,7 +10,7 @@ main() {
   set -euo pipefail
   local branch="${BRANCH:-main}"
   local repo="https://github.com/arayhan/arayhan.com.git"
-  local dir="$HOME/arayhan.com"
+  local dir="/srv/arayhan"
   local email="rayhanprima99@gmail.com"
   export DEBIAN_FRONTEND=noninteractive COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 
@@ -34,7 +34,9 @@ main() {
   command -v pnpm >/dev/null || sudo corepack enable
   command -v pm2 >/dev/null || sudo npm install -g pm2
 
+  # Production lives under /srv, owned by the deploy user; source checkouts for editing live elsewhere (~/src).
   if [ ! -d "$dir/.git" ]; then
+    sudo install -d -o "$USER" -g "$USER" "$dir"
     git clone "$repo" "$dir"
   fi
   cd "$dir"
