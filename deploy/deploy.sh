@@ -8,7 +8,7 @@
 
 main() {
   set -euo pipefail
-  local dir="$HOME/arayhan.com"
+  local dir="/srv/arayhan"
   export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 
   cd "$dir"
